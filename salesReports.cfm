@@ -196,6 +196,7 @@
 			</tr>
 			<cfset categoryID = 0>
 			<cfset groupID = 0>
+			<cfset recCount = 0>
 			<cfset categoryTotal = 0>
 			<cfset retailTotal = 0>
 			<cfset retailGrandTotal = 0>
@@ -203,6 +204,7 @@
 			<cfset tradeGrandTotal = 0>
 			<cfset POR = 0>
 			<cfloop query="products.productList">
+				<cfset recCount++>
 				<cfif groupID neq pgID>
 					<tr>
 						<th colspan="26"><span class="group">#pgTitle#</span></th>
@@ -305,7 +307,7 @@
 			</cfloop>
 			<cfif categoryTotal neq 0>
 				<tr>
-					<td colspan="20" align="right">Category Total</td>
+					<td colspan="21" align="right">Category Total</td>
 					<td align="right"><strong>#categoryTotal#</strong></td>
 					<td align="right"><strong>#DecimalFormat(retailTotal)#</strong></td>
 					<td align="right"><strong>#DecimalFormat(tradeTotal)#</strong></td>
@@ -316,8 +318,9 @@
 				</tr>
 			</cfif>
 			<tr>
-				<td colspan="20" align="right">Grand Total</td>
-				<td align="right"></td>
+				<td colspan="2" align="right">#recCount# records.</td>
+				<td colspan="19" align="right">Grand Total</td>
+				<td></td>
 				<td align="right"><strong>#DecimalFormat(retailGrandTotal)#</strong></td>
 				<td align="right"><strong>#DecimalFormat(tradeGrandTotal)#</strong></td>
 				<cfset profit = retailGrandTotal - tradeGrandTotal>

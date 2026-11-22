@@ -159,12 +159,12 @@
 		<table class="tableList" border="1">
 			<cfif StructKeyExists(form,"srchShowQuery")>
 				<tr>
-					<td colspan="25">#ParagraphFormat(products.productListResult.sql)#</td>
+					<td colspan="26">#ParagraphFormat(products.productListResult.sql)#</td>
 				</tr>
 			</cfif>
 			<tr>
 				<th colspan="4">Stock Movement Report</th>
-				<th colspan="21" align="left">as at: #LSDateFormat(now(),"dd-mmm-yyyy")# #LSTimeFormat(now(),'HH:MM')#</th>
+				<th colspan="22" align="left">as at: #LSDateFormat(now(),"dd-mmm-yyyy")# #LSTimeFormat(now(),'HH:MM')#</th>
 			</tr>
 			<tr>
 				<th width="60">Product<br />Code</th>
@@ -205,14 +205,14 @@
 			<cfloop query="products.productList">
 				<cfif groupID neq pgID>
 					<tr>
-						<th colspan="25"><span class="group">#pgTitle#</span></th>
+						<th colspan="26"><span class="group">#pgTitle#</span></th>
 					</tr>
 					<cfset groupID = pgID>
 				</cfif>
 				<cfif categoryID neq pcatID>
 					<cfif categoryTotal neq 0>
 						<tr>
-							<td colspan="20" align="right">Category Total</td>
+							<td colspan="21" align="right">Category Total</td>
 							<td align="right"><strong>#categoryTotal#</strong></td>
 							<td align="right"><strong>#DecimalFormat(retailTotal)#</strong></td>
 							<td align="right"><strong>#DecimalFormat(tradeTotal)#</strong></td>
@@ -228,7 +228,7 @@
 						<cfset tradeTotal = 0>
 					</cfif>
 					<tr>
-						<th colspan="25">#pcatTitle#</th>
+						<th colspan="26">#pcatTitle#</th>
 					</tr>
 					<cfset categoryID = pcatID>
 				</cfif>

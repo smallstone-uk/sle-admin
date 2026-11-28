@@ -1,4 +1,5 @@
 	<!--- AJAX call - check client do not show debug data at all --->
+	<!--- TELEPHONE NUMBER REVERTED 25/11/26 --->
 <cftry>
 	<cfset callback=1><!--- force exit of onrequestend.cfm --->
 	<cfsetting showdebugoutput="no">

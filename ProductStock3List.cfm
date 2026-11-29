@@ -73,14 +73,20 @@
 							<cfset ref=i.orderref>
 							<tr>
 								<th width="5%"><input type="checkbox" class="selectAll" value="#i.orderref#" /></th>
-								<th align="left" style="background:##FF8080">#i.orderref# - &nbsp; #DateFormat(i.orderdate,"ddd dd-mmm-yy")#</th>
+								<th>Ref</th>
+								<th align="left" style="background:##FF8080">Order: #i.orderref# - &nbsp; #DateFormat(i.orderdate,"ddd dd-mmm-yy")#</th>
+								<th>Size</th>
+								<th>RRP</th>
 								<th>Info</th>
-								<th width="15%">Packs</th>
+								<th width="15%">Cases</th>
 							</tr>
 						</cfif>
 						<tr>
 							<td><input type="checkbox" name="selectitem" class="item selectitem#i.orderref#" value="#i.ID#" /></td>
-							<td><b>#i.title#</b> - #i.UnitSize# - &pound;#DecimalFormat(i.RRP)#</td>
+							<td>#i.prodRef#</td>
+							<td><b>#i.title#</b></td>
+							<td>#i.UnitSize#</td>
+							<td>&pound;#DecimalFormat(i.RRP)#</td>
 							<td><a href="productStock6.cfm?product=#i.prodID#" target="_blank"><img src="images/icons/info.jpg" width="25" /></a></td>
 							<td align="center">#i.boxes#</td>
 						</tr>

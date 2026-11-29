@@ -60,7 +60,11 @@
 		});
 	});
 </script>
-	
+
+<style>
+	.orderHeader {background-color:#9CF !important;}
+</style>
+
 <cftry>
 	<cfoutput>
 		<h3>Unscanned Items (#ArrayLen(openitems.list)#)</h3>
@@ -68,19 +72,28 @@
 			<div style="width:100%;height:550px;overflow-y:scroll;">
 				<table class="tableList" border="1" width="100%">
 					<cfset ref="">
+					<cfset caseCount = 0>
 					<cfloop array="#openitems.list#" index="i">
 						<cfif ref neq i.orderref>
 							<cfset ref=i.orderref>
+							<cfif caseCount neq 0>
+								<tr>
+									<th colspan="6" align="right">Total Cases</th>
+									<th align="center">#caseCount#</th>
+								</tr>
+								<cfset caseCount = 0>
+							</cfif>
 							<tr>
-								<th width="5%"><input type="checkbox" class="selectAll" value="#i.orderref#" /></th>
-								<th>Ref</th>
-								<th align="left" style="background:##FF8080">Order: #i.orderref# - &nbsp; #DateFormat(i.orderdate,"ddd dd-mmm-yy")#</th>
-								<th>Size</th>
-								<th>RRP</th>
-								<th>Info</th>
-								<th width="15%">Cases</th>
+								<th class="orderHeader" width="5%"><input type="checkbox" class="selectAll" value="#i.orderref#" /></th>
+								<th class="orderHeader">Ref</th>
+								<th class="orderHeader" align="left">Order: #i.orderref# - &nbsp; #DateFormat(i.orderdate,"ddd dd-mmm-yy")#</th>
+								<th class="orderHeader">Size</th>
+								<th class="orderHeader">RRP</th>
+								<th class="orderHeader">Info</th>
+								<th class="orderHeader" width="15%">Cases</th>
 							</tr>
 						</cfif>
+						<cfset caseCount += i.boxes>
 						<tr>
 							<td><input type="checkbox" name="selectitem" class="item selectitem#i.orderref#" value="#i.ID#" /></td>
 							<td>#i.prodRef#</td>
@@ -91,6 +104,10 @@
 							<td align="center">#i.boxes#</td>
 						</tr>
 					</cfloop>
+					<tr>
+						<th colspan="6" align="right">Total Cases</th>
+						<th align="center">#caseCount#</th>
+					</tr>
 				</table>
 			</div>
 			<div id="controls" style="display:none;margin:10px 0;">

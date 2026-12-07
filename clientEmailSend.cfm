@@ -6,6 +6,7 @@
 <cfset parms.emailTemplate = 'invoice'>
 <cfset filePath = "#application.site.dir_invoices#letters/">
 <cfset logPath = "#application.site.dir_logs#email\">
+<cfsetting requesttimeout="900">
 <cfoutput>
 	<table class="tableList" style="font-size:12px;" width="700">
 		<tr>

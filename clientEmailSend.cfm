@@ -98,16 +98,24 @@
 					output="#application.site.dir_logs#dump-#DateFormat(Now(),'yyyymmdd')#-#TimeFormat(Now(),'HHMMSS')#.htm">
 				<cfif StructKeyExists(form,"sendMsgs")>
 					<cfset result = cust.SendInvoiceByEmail(parms)>
-					<tr>
-						<td>Sent to:</td>
-						<td>#item# - #result.data.name# - #result.data.address#</td>
-						<td><a href="#result.data.url#" target="#result.data.trnRef#"><img src="images/pdfIcon.gif" /></a></td>
-						<td>
-							<cfif detail.status eq "found"><img src="images/icons/tick-green.png" width="36" height="36">
-								<cfelse><img src="images/icons/cross-red.png" width="36" height="36"></cfif>
-						</td>
-						<td>#result.msg#</td>
-					</tr>
+					<!---<cfif !parms.testMsgs>--->
+						<tr>
+							<td>Sent to:</td>
+							<td>#item# - #result.data.name# - #result.data.address#</td>
+							<td><a href="#result.data.url#" target="#result.data.trnRef#"><img src="images/pdfIcon.gif" /></a></td>
+							<td>
+								<cfif detail.status eq "found"><img src="images/icons/tick-green.png" width="36" height="36">
+									<cfelse><img src="images/icons/cross-red.png" width="36" height="36"></cfif>
+							</td>
+							<td>#result.msg#</td>
+						</tr>
+					<!---<cfelse>
+						<tr>
+							<td>
+							<cfdump var="#result#" label="result" expand="yes">
+							</td>
+						</tr>
+					</cfif>--->
 				<cfelse>
 					<tr>
 						<td>Send messages option not ticked.</td>

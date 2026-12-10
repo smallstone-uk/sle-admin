@@ -129,16 +129,28 @@
 			<cfset loc.msg = {}>			
 			<cfif args.testMsgs>
 				<cfset loc.msg.address = "#application.company.email_news#">
-			<cfelse><cfset loc.msg.address = loc.QTran.cltEMail></cfif>
-					
-			<cfset loc.msg.name = "#loc.QTran.cltTitle# #loc.QTran.cltName#">
-			<cfset loc.msg.subject = loc.QEmail.mailSubject>
-			<cfset loc.msg.text = loc.QEmail.mailText>
-			<cfset loc.msg.email = loc.QTran.cltEMail>
-			<cfset loc.msg.cltRef = loc.QTran.cltRef>
-			<cfset loc.msg.trnRef = loc.QTran.trnRef>
-			<cfset loc.msg.url = "#application.site.url_invoices##loc.result.folderName#/inv-#loc.QTran.trnRef#.pdf">
-			<cfset loc.msg.attach = "#application.site.dir_invoices##loc.result.folderName#/inv-#loc.QTran.trnRef#.pdf">
+				<cfset loc.msg.name = "#loc.QTran.cltTitle# #loc.QTran.cltName#">
+				<cfset loc.msg.subject = loc.QEmail.mailSubject>
+				<cfset loc.msg.text = loc.QEmail.mailText>
+				<cfset loc.msg.email = loc.QTran.cltEMail>
+				<cfset loc.msg.cltRef = loc.QTran.cltRef>
+				<cfset loc.msg.trnRef = loc.QTran.trnRef>
+				<cfset loc.msg.url = "#application.site.url_invoices##loc.result.folderName#/inv-#loc.QTran.trnRef#.pdf">
+				<cfset loc.msg.attach = "#application.site.dir_invoices##loc.result.folderName#/inv-#loc.QTran.trnRef#.pdf">
+			<cfelse>
+				<cfset loc.msg.address = loc.QTran.cltEMail>
+				<cfset loc.msg.name = "#loc.QTran.cltTitle# #loc.QTran.cltName#">
+				<cfset loc.msg.subject = loc.QEmail.mailSubject>
+				<cfset loc.msg.text = loc.QEmail.mailText>
+				<cfset loc.msg.email = loc.QTran.cltEMail>
+				<cfset loc.msg.cltRef = loc.QTran.cltRef>
+				<cfset loc.msg.trnRef = loc.QTran.trnRef>
+				<cfset loc.msg.url = "#application.site.url_invoices##loc.result.folderName#/inv-#loc.QTran.trnRef#.pdf">
+				<cfset loc.msg.attach = "#application.site.dir_invoices##loc.result.folderName#/inv-#loc.QTran.trnRef#.pdf">
+			</cfif>
+			<cfset loc.result.data.name = loc.msg.name>
+			<cfset loc.result.data.address = loc.msg.address>
+			
 		<cffile action="append" addnewline="yes" 
 			file="#application.site.dir_logs#email\mailcheck-#DateFormat(Now(),'yyyymmdd')#.txt"
 				output="Message #loc.msg.name# #loc.msg.subject# #loc.msg.email# #loc.msg.cltRef# #loc.msg.trnRef# #loc.msg.url# #loc.msg.attach#">
@@ -158,16 +170,16 @@
 						<cfmailparam type="application/pdf" disposition="attachment" file="#args.attachFile#"></cfmailparam>								
 					</cfif>
 				</cfmail>
-		<cffile action="append" addnewline="yes" 
-			file="#application.site.dir_logs#email\mailcheck-#DateFormat(Now(),'yyyymmdd')#.txt"
-				output="Message after cfmail">
+				<cffile action="append" addnewline="yes" 
+					file="#application.site.dir_logs#email\mailcheck-#DateFormat(Now(),'yyyymmdd')#.txt"
+					output="Message after cfmail">
 				<cfset loc.result.msg = "sent successfully">
 				<cffile action="append" addnewline="yes" 
 					file="#application.site.dir_logs#email\mail-#DateFormat(Now(),'yyyymmdd')#.txt"
 						output="Message sent to: #loc.msg.address# - #loc.msg.subject# - #loc.msg.trnRef# for #loc.msg.name# 
 							#loc.msg.cltRef# #application.siteclient.cltMailAccount# #loc.result.msg#">
 			<cfelse>
-				<cfset loc.result.msg = "file missing">
+				<cfset loc.result.msg = "attachment file missing">
 				<cffile action="append" addnewline="yes" 
 					file="#application.site.dir_logs#email\mail-#DateFormat(Now(),'yyyymmdd')#.txt"
 						output="Message failed to: #loc.msg.address# - #loc.msg.subject# - #loc.msg.trnRef# for #loc.msg.name# 
@@ -178,7 +190,7 @@
 		<cfcatch type="any">
 			<cfdump var="#cfcatch#" label="cfcatch" expand="yes" format="html" 
 				output="#application.site.dir_logs#err-#DateFormat(Now(),'yyyymmdd')#-#TimeFormat(Now(),'HHMMSS')#.htm">
-			<cfset loc.result.msg = "an error occured">
+			<cfset loc.result.msg = "an error occured: #cfcatch.message#">
 		</cfcatch>
 		</cftry>
 		<cfreturn loc.result>

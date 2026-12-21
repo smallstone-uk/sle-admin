@@ -39,79 +39,67 @@
 				}
 				isEditingOpenStock = true;
 			});
-/*			$(document).on("blur", ".openstock_input", function(event) {
-				var value = $(this).val();
-				var prodID = $(this).attr("data-id");
-				var cell = $(this).parent('.openstock');
-				$.ajax({
-					type: "POST",
-					url: "saveProductStockLevel.cfm",
-					data: {"stockLevel": value, "prodID": prodID},
-					success: function(data) {
-						cell.html(data.trim());
-						isEditingOpenStock = false;
-					}
-				});
+		function getNumber(value) {
+			return parseFloat(String(value).replace(/,/g, '')) || 0;
+		}
+		$(document).on('click', '.openstock', function() {
+		
+			if ($(this).find('.openstock_input').length) {
+				return;
+			}
+		
+			var value = $(this).text().trim();
+			$(this).data('original-value', value);
+		
+			var prodID = $(this).attr('data-id');
+		
+			$(this).html(
+				"<input type='text' size='3' value='" +
+				value +
+				"' class='openstock_input' data-id='" +
+				prodID +
+				"'>"
+			);
+		
+			$(this).find('.openstock_input').focus().select();
+		});
+
+		$(document).on('blur', '.openstock_input', function() {
+		
+			var input = $(this);
+			var value = $.trim(input.val());
+			var prodID = input.attr('data-id');
+			var cell = input.closest('.openstock');
+			var originalValue = cell.data('original-value');
+		
+			if (value === '' || !$.isNumeric(value)) {
+				cell.text(originalValue);
+				return;
+			}
+		
+			$.ajax({
+				type: 'POST',
+				url: 'saveProductStockLevel.cfm',
+				data: {
+					stockLevel: value,
+					prodID: prodID
+				},
+		
+				success: function(data) {
+		
+					var savedValue = parseFloat(value);
+		
+					cell.text(savedValue);
+		
+					recalculateStockRow(cell.closest('tr'));
+				},
+		
+				error: function() {
+					alert('Unable to save opening stock. Please try again.');
+					cell.text(originalValue);
+				}
 			});
-*/
-$(document).on('click', '.openstock', function() {
-
-    if ($(this).find('.openstock_input').length) {
-        return;
-    }
-
-    var value = $(this).text().trim();
-    $(this).data('original-value', value);
-
-    var prodID = $(this).attr('data-id');
-
-    $(this).html(
-        "<input type='text' size='3' value='" +
-        value +
-        "' class='openstock_input' data-id='" +
-        prodID +
-        "'>"
-    );
-
-    $(this).find('.openstock_input').focus().select();
-});
-
-$(document).on('blur', '.openstock_input', function() {
-
-    var input = $(this);
-    var value = $.trim(input.val());
-    var prodID = input.attr('data-id');
-    var cell = input.closest('.openstock');
-    var originalValue = cell.data('original-value');
-
-    if (value === '' || !$.isNumeric(value)) {
-        cell.text(originalValue);
-        return;
-    }
-
-    $.ajax({
-        type: 'POST',
-        url: 'saveProductStockLevel.cfm',
-        data: {
-            stockLevel: value,
-            prodID: prodID
-        },
-
-        success: function(data) {
-
-            var savedValue = parseFloat(value);
-
-            cell.text(savedValue);
-
-            recalculateStockRow(cell.closest('tr'));
-        },
-
-        error: function() {
-            alert('Unable to save opening stock. Please try again.');
-            cell.text(originalValue);
-        }
-    });
-});
+		});
 			$('.datepicker').datepicker({dateFormat: "yy-mm-dd",changeMonth: true,changeYear: true,showButtonPanel: true, minDate: new Date(2018, 10 - 1, 29)});
 			$('.sod_status').click(function(event) {
 				var value = $(this).html();
@@ -192,9 +180,9 @@ $(document).on('blur', '.openstock_input', function() {
 			
 						var row = $(this);
 			
-						categoryStock += parseFloat(row.find('.close-stock').text()) || 0;
-						categoryRetail += parseFloat(row.find('.retail-value').text()) || 0;
-						categoryTrade += parseFloat(row.find('.trade-value').text()) || 0;
+						categoryStock += getNumber(row.find('.close-stock').text());
+						categoryRetail += getNumber(row.find('.retail-value').text());
+						categoryTrade += getNumber(row.find('.trade-value').text());
 					});
 			
 					var profit = categoryRetail - categoryTrade;
@@ -213,9 +201,9 @@ $(document).on('blur', '.openstock_input', function() {
 			
 					var row = $(this);
 			
-					grandStock += parseFloat(row.find('.close-stock').text()) || 0;
-					grandRetail += parseFloat(row.find('.retail-value').text()) || 0;
-					grandTrade += parseFloat(row.find('.trade-value').text()) || 0;
+					grandStock += getNumber(row.find('.close-stock').text());
+					grandRetail += getNumber(row.find('.retail-value').text());
+					grandTrade += getNumber(row.find('.trade-value').text());
 				});
 			
 				var grandProfit = grandRetail - grandTrade;
@@ -358,6 +346,7 @@ $(document).on('blur', '.openstock_input', function() {
 			<cfset categoryID = 0>
 			<cfset groupID = 0>
 			<cfset recCount = 0>
+			<cfset catCount = 0>
 			<cfset categoryTotal = 0>
 			<cfset retailTotal = 0>
 			<cfset retailGrandTotal = 0>
@@ -366,6 +355,7 @@ $(document).on('blur', '.openstock_input', function() {
 			<cfset POR = 0>
 			<cfloop query="products.productList">
 				<cfset recCount++>
+				<cfset catCount++>
 				<cfif groupID neq pgID>
 					<tr>
 						<th colspan="26"><span class="group">#pgTitle#</span></th>
@@ -374,8 +364,9 @@ $(document).on('blur', '.openstock_input', function() {
 				</cfif>
 				<cfif categoryID neq pcatID>
 					<cfif categoryTotal neq 0>
-						<tr>
-							<td colspan="21" align="right">Category Total</td>
+						 <tr class="category-total" data-category-id="#categoryID#">
+							<td colspan="2" align="right">#catCount# records.</td>
+							<td colspan="19" align="right">Category Total</td>
 							<td align="right" class="cat-stock"><strong>#categoryTotal#</strong></td>
 							<td align="right" class="cat-retail"><strong>#DecimalFormat(retailTotal)#</strong></td>
 							<td align="right" class="cat-trade"><strong>#DecimalFormat(tradeTotal)#</strong></td>
@@ -392,6 +383,7 @@ $(document).on('blur', '.openstock_input', function() {
 						<cfset categoryTotal = 0>
 						<cfset retailTotal = 0>
 						<cfset tradeTotal = 0>
+						<cfset catCount = 0>
 					</cfif>
 					<tr>
 						<th colspan="26">#pcatTitle#</th>
@@ -487,7 +479,8 @@ $(document).on('blur', '.openstock_input', function() {
 			</cfloop>
 			<cfif categoryTotal neq 0>
 				<tr class="category-total" data-category-id="#categoryID#">
-					<td colspan="21" align="right">Category Total</td>
+					<td colspan="2" align="right">#catCount# records.</td>
+					<td colspan="19" align="right">Category Total</td>
 					<td align="right" class="cat-stock"><strong>#categoryTotal#</strong></td>
 					<td align="right" class="cat-retail"><strong>#DecimalFormat(retailTotal)#</strong></td>
 					<td align="right" class="cat-trade"><strong>#DecimalFormat(tradeTotal)#</strong></td>

@@ -126,10 +126,11 @@
 		<cfquery name="loc.save" datasource="#args.datasource#">
 				UPDATE tblProducts
 				SET prodStockLevel = #val(args.stockLevel)#,
-					prodCountDate = '2018-10-28'	<!--- day before first date EPOS till was used --->
+					prodCountDate = NOW()	<!--- '2018-10-28' day before first date EPOS till was used --->
 				WHERE prodID=#val(args.product)#
 		</cfquery>
 	</cffunction>
+	
 	<cffunction name="LoadStockListFromArray" access="public" returntype="struct">
 		<cfargument name="args" type="struct" required="yes">
 		<cfset var loc = {}>
@@ -506,6 +507,7 @@ ORDER BY prodCatID,prodTitle  ASC
 			</cfif>
 			WHERE 1
 			<cfif len(args.form.srchProdStr) GT 0>AND prodTitle LIKE '%#args.form.srchProdStr#%'</cfif>
+			<cfif len(args.form.srchOrderRef) GT 0>AND soRef LIKE '%#args.form.srchOrderRef#%'</cfif>
 			<cfif len(args.form.srchDateFrom) GT 0>AND soDate >= '#args.form.srchDateFrom#'</cfif>
 			<cfif len(args.form.srchDateTo) GT 0>AND (soDate IS null OR soDate <= '#args.form.srchDateTo#')</cfif>
 			<cfif len(args.form.srchCatStr) GT 0>AND pcatTitle LIKE '%#args.form.srchCatStr#%'</cfif>
@@ -517,6 +519,7 @@ ORDER BY prodCatID,prodTitle  ASC
 			ORDER BY pcatTitle, prodTitle
 		</cfquery>
 		<cfset loc.result.recCount=loc.result.StockItems.recordcount>
+		<cfdump var="#loc.result.StockItemsresult#" label="" expand="false">
 		<cfreturn loc.result>
 	</cffunction>
 

@@ -355,7 +355,6 @@
 			<cfset POR = 0>
 			<cfloop query="products.productList">
 				<cfset recCount++>
-				<cfset catCount++>
 				<cfif groupID neq pgID>
 					<tr>
 						<th colspan="26"><span class="group">#pgTitle#</span></th>
@@ -390,6 +389,7 @@
 					</tr>
 					<cfset categoryID = pcatID>
 				</cfif>
+				<cfset catCount++>
 				<cfset sData = {}>
 				<cfset pData = {}>
 				<cfif StructKeyExists(products.SalesData,prodID)>

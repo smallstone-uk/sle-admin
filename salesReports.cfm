@@ -30,7 +30,8 @@
 			$(".srchStatus").chosen({width: "300px"});
 			$('.openstock').click(function(event) {
 				if (!isEditingOpenStock) {
-					var value = $(this).html().trim();
+					var value = $(this).text().trim();
+					$(this).data('original-value', value);
 					var prodID = $(this).attr("data-id");
 					var htmlStr = "<input type='text' size='3' value='" + value + "' class='openstock_input' data-id='" + prodID + "'>";
 					$(this).html(htmlStr);
@@ -38,7 +39,7 @@
 				}
 				isEditingOpenStock = true;
 			});
-			$(document).on("blur", ".openstock_input", function(event) {
+/*			$(document).on("blur", ".openstock_input", function(event) {
 				var value = $(this).val();
 				var prodID = $(this).attr("data-id");
 				var cell = $(this).parent('.openstock');
@@ -52,6 +53,65 @@
 					}
 				});
 			});
+*/
+$(document).on('click', '.openstock', function() {
+
+    if ($(this).find('.openstock_input').length) {
+        return;
+    }
+
+    var value = $(this).text().trim();
+    $(this).data('original-value', value);
+
+    var prodID = $(this).attr('data-id');
+
+    $(this).html(
+        "<input type='text' size='3' value='" +
+        value +
+        "' class='openstock_input' data-id='" +
+        prodID +
+        "'>"
+    );
+
+    $(this).find('.openstock_input').focus().select();
+});
+
+$(document).on('blur', '.openstock_input', function() {
+
+    var input = $(this);
+    var value = $.trim(input.val());
+    var prodID = input.attr('data-id');
+    var cell = input.closest('.openstock');
+    var originalValue = cell.data('original-value');
+
+    if (value === '' || !$.isNumeric(value)) {
+        cell.text(originalValue);
+        return;
+    }
+
+    $.ajax({
+        type: 'POST',
+        url: 'saveProductStockLevel.cfm',
+        data: {
+            stockLevel: value,
+            prodID: prodID
+        },
+
+        success: function(data) {
+
+            var savedValue = parseFloat(value);
+
+            cell.text(savedValue);
+
+            recalculateStockRow(cell.closest('tr'));
+        },
+
+        error: function() {
+            alert('Unable to save opening stock. Please try again.');
+            cell.text(originalValue);
+        }
+    });
+});
 			$('.datepicker').datepicker({dateFormat: "yy-mm-dd",changeMonth: true,changeYear: true,showButtonPanel: true, minDate: new Date(2018, 10 - 1, 29)});
 			$('.sod_status').click(function(event) {
 				var value = $(this).html();
@@ -68,6 +128,107 @@
 					}
 				});
 			});
+			function recalculateStockRow(row) {
+			
+				var stock = parseFloat(row.find('.openstock').text()) || 0;
+			
+				var salesBFwd = parseFloat(row.attr('data-sales-bfwd')) || 0;
+				var purchBFwd = parseFloat(row.attr('data-purch-bfwd')) || 0;
+				var salesTotal = parseFloat(row.attr('data-sales-total')) || 0;
+				var purchTotal = parseFloat(row.attr('data-purch-total')) || 0;
+			
+				var retailPrice = parseFloat(row.attr('data-retail-price')) || 0;
+				var unitTrade = parseFloat(row.attr('data-unit-trade')) || 0;
+				var vatRate = parseFloat(row.attr('data-vat-rate')) || 0;
+			
+				// Recalculate opening stock
+				var openingStock = stock + purchBFwd - salesBFwd;
+			
+				// Recalculate overall purchase total
+				var overallPurch = stock + purchBFwd + purchTotal;
+			
+				// Recalculate closing stock
+				var closeStock = openingStock + purchTotal - salesTotal;
+			
+				// Recalculate financial values
+				var retailValue = closeStock * retailPrice;
+				var tradeValue = closeStock * unitTrade * (1 + (vatRate / 100));
+			
+				// Update the row
+				row.find('.opening-bfwd').text(openingStock);
+			
+				row.find('.overall-purch').text(overallPurch);
+			
+				row.find('.close-stock')
+					.text(closeStock)
+					.toggleClass('stkErr', closeStock < 0)
+					.toggleClass('stkOK', closeStock >= 0);
+			
+				row.find('.retail-value').text(retailValue.toFixed(2));
+				row.find('.trade-value').text(tradeValue.toFixed(2));
+			
+				// Update category and grand totals
+				recalculateTotals();
+			}
+			function recalculateTotals() {
+			
+				var grandStock = 0;
+				var grandRetail = 0;
+				var grandTrade = 0;
+			
+				// Recalculate each category
+				$('.category-total').each(function() {
+			
+					var categoryRow = $(this);
+					var categoryID = categoryRow.attr('data-category-id');
+			
+					var categoryStock = 0;
+					var categoryRetail = 0;
+					var categoryTrade = 0;
+			
+					$('.product-line').filter(function() {
+						return $(this).attr('data-category-id') == categoryID;
+					}).each(function() {
+			
+						var row = $(this);
+			
+						categoryStock += parseFloat(row.find('.close-stock').text()) || 0;
+						categoryRetail += parseFloat(row.find('.retail-value').text()) || 0;
+						categoryTrade += parseFloat(row.find('.trade-value').text()) || 0;
+					});
+			
+					var profit = categoryRetail - categoryTrade;
+					var por = categoryRetail != 0 ? (profit / categoryRetail) * 100 : 0;
+			
+					categoryRow.find('.cat-stock').text(categoryStock);
+					categoryRow.find('.cat-retail').text(categoryRetail.toFixed(2));
+					categoryRow.find('.cat-trade').text(categoryTrade.toFixed(2));
+					categoryRow.find('.cat-profit').text(profit.toFixed(2));
+					categoryRow.find('.cat-por').text(por.toFixed(2) + '%');
+			
+				});
+			
+				// Recalculate grand totals from all product rows
+				$('.product-line').each(function() {
+			
+					var row = $(this);
+			
+					grandStock += parseFloat(row.find('.close-stock').text()) || 0;
+					grandRetail += parseFloat(row.find('.retail-value').text()) || 0;
+					grandTrade += parseFloat(row.find('.trade-value').text()) || 0;
+				});
+			
+				var grandProfit = grandRetail - grandTrade;
+				var grandPOR = grandRetail != 0 ? (grandProfit / grandRetail) * 100 : 0;
+			
+				var grandRow = $('#grand-total-row');
+			
+				grandRow.find('.grand-stock').text(grandStock);
+				grandRow.find('.grand-retail').text(grandRetail.toFixed(2));
+				grandRow.find('.grand-trade').text(grandTrade.toFixed(2));
+				grandRow.find('.grand-profit').text(grandProfit.toFixed(2));
+				grandRow.find('.grand-por').text(grandPOR.toFixed(2) + '%');
+			}
 		});
 	</script>
 </head>
@@ -215,13 +376,16 @@
 					<cfif categoryTotal neq 0>
 						<tr>
 							<td colspan="21" align="right">Category Total</td>
-							<td align="right"><strong>#categoryTotal#</strong></td>
-							<td align="right"><strong>#DecimalFormat(retailTotal)#</strong></td>
-							<td align="right"><strong>#DecimalFormat(tradeTotal)#</strong></td>
+							<td align="right" class="cat-stock"><strong>#categoryTotal#</strong></td>
+							<td align="right" class="cat-retail"><strong>#DecimalFormat(retailTotal)#</strong></td>
+							<td align="right" class="cat-trade"><strong>#DecimalFormat(tradeTotal)#</strong></td>
 							<cfset profit = retailTotal - tradeTotal>
-							<cfset POR = (profit / retailTotal) * 100>
-							<td align="right"><strong>#DecimalFormat(profit)#</strong></td>
-							<td align="right"><strong>#DecimalFormat(POR)#%</strong></td>
+							<cfset POR = 0>
+							<cfif retailTotal neq 0>
+								<cfset POR = (profit / retailTotal) * 100>
+							</cfif>
+							<td align="right" class="cat-profit"><strong>#DecimalFormat(profit)#</strong></td>
+							<td align="right" class="cat-por"><strong>#DecimalFormat(POR)#%</strong></td>
 						</tr>
 						<cfset retailGrandTotal += retailTotal>
 						<cfset tradeGrandTotal += tradeTotal>
@@ -234,7 +398,23 @@
 					</tr>
 					<cfset categoryID = pcatID>
 				</cfif>
-				<tr class="product-line">
+				<cfset sData = {}>
+				<cfset pData = {}>
+				<cfif StructKeyExists(products.SalesData,prodID)>
+					<cfset sData = StructFind(products.SalesData,prodID)>
+				</cfif>
+				<cfif StructKeyExists(products.PurchData,prodID)>
+					<cfset pData = StructFind(products.PurchData,prodID)>
+				</cfif>
+				<tr class="product-line"
+					data-category-id="#pcatID#"
+					data-sales-bfwd="#val(sData.BFwd)#"
+					data-purch-bfwd="#val(pData.BFwd)#"
+					data-sales-total="#val(sData.total)#"
+					data-purch-total="#val(pData.total)#"
+					data-retail-price="#val(siOurPrice)#"
+					data-unit-trade="#val(siUnitTrade)#"
+					data-vat-rate="#val(prodVATRate)#">
 					<td>#prodRef#<br />
 						<span class="sod_status disable-select" data-id="#prodID#">#prodStatus#</span>
 					</td>
@@ -254,19 +434,11 @@
 						</cfif>
 					</td>
 					<td align="center" class="openstock disable-select" data-id="#prodID#">#prodStockLevel#</td>
-					<cfset sData = {}>
-					<cfset pData = {}>
-					<cfif StructKeyExists(products.SalesData,prodID)>
-						<cfset sData = StructFind(products.SalesData,prodID)>
-					</cfif>
-					<cfif StructKeyExists(products.PurchData,prodID)>
-						<cfset pData = StructFind(products.PurchData,prodID)>
-					</cfif>
 					<td width="50" align="right">
 						<span class="sale">#val(sData.BFwd)#</span><br /><span class="purch">#val(pData.BFwd)#</span>
 					</td>
 					<cfset openStock = prodStockLevel + val(pData.BFwd) - val(sData.BFwd)>
-					<td>#openStock#</td>
+					<td class="opening-bfwd">#openStock#</td>
 					<cfloop list="jan,feb,mar,apr,may,jun,jul,aug,sep,oct,nov,dec" index="mnth">
 						<td width="26" align="right" class="mnthStk">
 							<cfset sMnth = 0>
@@ -286,47 +458,66 @@
 						<span class="purch">#pData.total#</span>
 					</td>
 					<td width="50" align="right">
-						<span class="sale">#val(sData.BFwd) + sData.total#</span><br />
-						<span class="purch">#prodStockLevel + val(pData.BFwd) + pData.total#</span>
+						<span class="sale">#val(sData.BFwd) + sData.total#<br /></span>
+						<span class="purch overall-purch">
+							#prodStockLevel + val(pData.BFwd) + pData.total#
+						</span>
 					</td>
 					<cfset closeStock = openStock + val(pData.total) - val(sData.total)>
 					<cfset categoryTotal += closeStock>
 					<cfif closeStock lt 0>
 						<cfset class = "stkErr">
 					<cfelse><cfset class = "stkOK"></cfif>
-					<td width="50" align="right" class="#class#">#closeStock#</td>
+					<td width="50" align="right" class="#class# close-stock">
+						#closeStock#
+					</td>
 					<cfset retailValue = closeStock * siOurPrice>
 					<cfset retailTotal += retailValue>
-					<td align="right">#DecimalFormat(retailValue)#</td>
+					<td align="right" class="retail-value">
+						#DecimalFormat(retailValue)#
+					</td>
 					<cfset tradeValue = closeStock * (siUnitTrade * (1 + (prodVATRate /100)))>
 					<cfset tradeTotal += tradeValue>
-					<td align="right">#DecimalFormat(tradeValue)#</td>
+					<td align="right" class="trade-value">
+						#DecimalFormat(tradeValue)#
+					</td>
 					<td></td>
 					<td></td>
 				</tr>
 			</cfloop>
 			<cfif categoryTotal neq 0>
-				<tr>
+				<tr class="category-total" data-category-id="#categoryID#">
 					<td colspan="21" align="right">Category Total</td>
-					<td align="right"><strong>#categoryTotal#</strong></td>
-					<td align="right"><strong>#DecimalFormat(retailTotal)#</strong></td>
-					<td align="right"><strong>#DecimalFormat(tradeTotal)#</strong></td>
+					<td align="right" class="cat-stock"><strong>#categoryTotal#</strong></td>
+					<td align="right" class="cat-retail"><strong>#DecimalFormat(retailTotal)#</strong></td>
+					<td align="right" class="cat-trade"><strong>#DecimalFormat(tradeTotal)#</strong></td>
+				
 					<cfset profit = retailTotal - tradeTotal>
-					<cfset POR = (profit / retailTotal) * 100>
-					<td align="right"><strong>#DecimalFormat(profit)#</strong></td>
-					<td align="right"><strong>#DecimalFormat(POR)#%</strong></td>
+					<cfset POR = 0>
+					<cfif retailTotal neq 0>
+						<cfset POR = (profit / retailTotal) * 100>
+					</cfif>
+				
+					<td align="right" class="cat-profit"><strong>#DecimalFormat(profit)#</strong></td>
+					<td align="right" class="cat-por"><strong>#DecimalFormat(POR)#%</strong></td>
 				</tr>
 			</cfif>
-			<tr>
+			<cfset retailGrandTotal += retailTotal>
+			<cfset tradeGrandTotal += tradeTotal>
+			<tr id="grand-total-row">
 				<td colspan="2" align="right">#recCount# records.</td>
 				<td colspan="19" align="right">Grand Total</td>
-				<td></td>
-				<td align="right"><strong>#DecimalFormat(retailGrandTotal)#</strong></td>
-				<td align="right"><strong>#DecimalFormat(tradeGrandTotal)#</strong></td>
+				<td class="grand-stock"></td>
+				<td align="right" class="grand-retail"><strong>#DecimalFormat(retailGrandTotal)#</strong></td>
+				<td align="right" class="grand-trade"><strong>#DecimalFormat(tradeGrandTotal)#</strong></td>
 				<cfset profit = retailGrandTotal - tradeGrandTotal>
-				<cfif retailGrandTotal neq 0><cfset POR = (profit / retailGrandTotal) * 100></cfif>
-				<td align="right"><strong>#DecimalFormat(profit)#</strong></td>
-				<td align="right"><strong>#DecimalFormat(POR)#%</strong></td>
+				<cfif retailGrandTotal neq 0>
+					<cfset POR = (profit / retailGrandTotal) * 100>
+				<cfelse>
+					<cfset POR = 0>
+				</cfif>
+				<td align="right" class="grand-profit"><strong>#DecimalFormat(profit)#</strong></td>
+				<td align="right" class="grand-por"><strong>#DecimalFormat(POR)#%</strong></td>
 			</tr>
 		</table>
 		<div class="no-print">
@@ -354,171 +545,6 @@
 			</table>
 		</div>
 	</cfif>	
-	
-	
-<!---	
-	
-	
-	<h1> old version </h1>
-	
-<cfif group neq 0>
-	<table class="tableList" border="1">
-		<tr>
-			<th colspan="4">Stock Movement Report</th>
-			<th colspan="17" align="right">as at: #LSDateFormat(now(),"dd-mmm-yyyy")# #LSTimeFormat(now(),'HH:MM')#</th>
-		</tr>
-		<tr>
-			<th>Product<br />Code</th>
-			<th>Description</th>
-			<th>Size</th>
-			<th width="26">Open<br />Stock</th>
-			<th width="26">S /<br />P</th>
-			<th width="26" align="right">Jan</th>
-			<th width="26" align="right">Feb</th>
-			<th width="26" align="right">Mar</th>
-			<th width="26" align="right">Apr</th>
-			<th width="26" align="right">May</th>
-			<th width="26" align="right">Jun</th>
-			<th width="26" align="right">Jul</th>
-			<th width="26" align="right">Aug</th>
-			<th width="26" align="right">Sep</th>
-			<th width="26" align="right">Oct</th>
-			<th width="26" align="right">Nov</th>
-			<th width="26" align="right">Dec</th>
-			<th width="26" align="right">Total</th>
-			<th width="26" align="center">Close<br />Stock</th>
-			<th width="26" align="right">Shop</th>
-			<th width="26" align="right">Store</th>
-		</tr>
-	<cfset categoryID = 0>
-	<cfset groupID = 0>
-	<cfset categoryTotal = 0>
-	<cfloop query="SalesData.salesItems">
-		<cfif groupID neq pgID>
-			<tr>
-				<th colspan="21"><span class="group">#pgTitle#</span></th>
-			</tr>
-			<cfset groupID = pgID>
-		</cfif>
-		<cfif categoryID neq pcatID>
-			<cfif categoryTotal gt 0>
-				<tr>
-					<td colspan="18" align="right">Category Total</td>
-					<td align="center"><strong>#categoryTotal#</strong></td>
-					<td></td>
-					<td></td>
-				</tr>
-				<cfset categoryTotal = 0>
-			</cfif>
-			<tr>
-				<th colspan="21">#pcatTitle#</th>
-			</tr>
-			<cfset categoryID = pcatID>
-		</cfif>
-		<cfif StructKeyExists(PurchData.stock,prodID)>
-			<cfset purRec = StructFind(PurchData.stock,prodID)>
-			<!---<cfif IsDate(purRec.prodCountDate) AND Year(purRec.prodCountDate) eq theYear>---><cfset purRec.total += purRec.prodStockLevel><!---</cfif>--->
-		<cfelse>
-			<cfset purRec = {}>
-			<cfset purRec.prodPriceMarked = 0>
-			<cfset purRec.prodCountDate = CreateDate(theYear,1,1)>
-			<cfset purRec.prodStockLevel = prodStockLevel>
-			<cfset purRec.BFwd = 0>
-			<cfset purRec.total = prodStockLevel>
-			<cfloop list="jan,feb,mar,apr,may,jun,jul,aug,sep,oct,nov,dec" index="mnth">
-				<cfset StructInsert(purRec,mnth,0)>
-			</cfloop>
-		</cfif>
-		<tr class="product-line">
-			<td>#prodID#<br /><span class="tiny">#prodStatus#</span></td>
-			<td><a href="productStock6.cfm?product=#prodID#" target="stockcheck">#prodTitle#</a></td>
-			<cfif val(siOurPrice) eq 0>
-				<cfset class = "priceErr">
-			<cfelse>
-				<cfset class = "">
-			</cfif>
-			<td align="center" class="#class#">
-				<cfif val(siOurPrice) eq 0>
-					&pound; missing
-				<cfelse>
-					#siUnitSize#<br />
-					&pound;#siOurPrice# <span class="tiny">#GetToken(" |PM",val(prodPriceMarked)+1,"|")#</span>
-				</cfif>
-			</td>
-			<td align="center" class="openstock disable-select" data-id="#prodID#">
-				#prodStockLevel#
-			</td>
-			<td align="center">
-				<!---<cfif IsDate(purRec.prodCountDate) AND Year(purRec.prodCountDate) eq theYear>#purRec.prodStockLevel#</cfif>--->
-				<cfset openStock = purRec.prodStockLevel>
-				<!---<cfset openStock = val(purRec.BFwd) - val(SalesData.salesItems.BFwd)>--->
-				<span class="sale">#val(SalesData.salesItems.BFwd)#</span> <br /> <span class="purch">#val(purRec.BFwd)#</span>
-			</td>
-			<cfloop list="jan,feb,mar,apr,may,jun,jul,aug,sep,oct,nov,dec" index="mnth">
-				<cfset mnthSale = SalesData.salesItems[mnth][currentrow]>
-				<cfset mnthPurch = 0>
-				<cfset mnthPurch = StructFind(purRec,mnth)>
-				<td width="26" align="right" class="mnthStk">
-					<span class="sale"><cfif mnthSale gt 0>#mnthSale#<cfelse>&nbsp;</cfif><br /></span>
-					<span class="purch"><cfif mnthPurch gt 0>#mnthPurch#<cfelse>&nbsp;</cfif></span>
-				</td>
-			</cfloop>
-			<td width="50" align="right">
-				<span class="sale">#total#<br /></span>
-				<span class="purch">#purRec.total#</span>
-			</td>
-			<cfset stockTotal = purRec.total - total + openStock>
-			<cfset categoryTotal += stockTotal>
-			<cfif stockTotal lt 0>
-				<cfset class = "stkErr">
-			<cfelse><cfset class = "stkOK"></cfif>
-			<td width="50" align="center" class="#class#">#stockTotal#</td>
-			<td></td>
-			<td></td>
-		</tr>
-	</cfloop>
-	<cfif categoryTotal gt 0>
-		<tr>
-			<td colspan="18" align="right">Category Total</td>
-			<td align="center"><strong>#categoryTotal#</strong></td>
-			<td></td>
-			<td></td>
-		</tr>
-		<cfset categoryTotal = 0>
-	</cfif>
-	</table>
-	<cfif nonMovers.productList.recordcount gt 0>
-		<table class="tableList" border="1">
-			<tr>
-				<th colspan="7"><span class="group">Non-Movers</span></th>
-			</tr>
-			<tr>
-				<th>Category</th>
-				<th>Product<br />Code</th>
-				<th>Product</th>
-				<th>Size</th>
-				<th>Purchased</th>
-				<th>Stock Level</th>
-				<th>Date Counted</th>
-			</tr>
-			<cfloop query="nonMovers.productList">
-				<tr>
-					<td>#pcatTitle#</td>
-					<td>#prodID#</td>
-					<td><a href="productStock6.cfm?product=#prodID#" target="stockcheck">#prodTitle#</a></td>
-					<td align="center">
-						#siUnitSize#<br />
-						&pound;#siOurPrice# <span class="tiny">#GetToken(" |PM",val(prodPriceMarked)+1,"|")#</span>
-					</td>
-					<td align="right">#LSDateFormat(soDate,'dd-mmm-yyyy')#</td>
-					<td align="center" class="openstock disable-select" data-id="#prodID#">#prodStockLevel#</td>
-					<td align="right">#LSDateFormat(prodCountDate,'dd-mmm-yyyy')#</td>
-				</tr>
-			</cfloop>
-		</table>
-	</cfif>
-</cfif>
---->
 
 </cfoutput>
 </body>

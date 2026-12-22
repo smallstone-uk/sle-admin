@@ -123,11 +123,17 @@
 	<cffunction name="SaveProductStock" access="public" returntype="void">
 		<cfargument name="args" type="struct" required="yes">
 		<cfset var loc = {}>
+		
+		<cfif IsDate('#args.countDate#')>
+			<cfset loc.countDate = args.countDate>
+		<cfelse>
+			<cfset loc.countDate = '#DateFormat(Now(),'yyyymmdd')#'>
+		</cfif>
 		<cfquery name="loc.save" datasource="#args.datasource#">
-				UPDATE tblProducts
-				SET prodStockLevel = #val(args.stockLevel)#,
-					prodCountDate = NOW()	<!--- '2018-10-28' day before first date EPOS till was used --->
-				WHERE prodID=#val(args.product)#
+			UPDATE tblProducts
+			SET prodStockLevel = #val(args.stockLevel)#,
+				prodCountDate = '#loc.countDate#'		<!--- '2018-10-28' day before first date EPOS till was used --->
+			WHERE prodID=#val(args.product)#
 		</cfquery>
 	</cffunction>
 	

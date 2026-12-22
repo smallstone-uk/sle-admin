@@ -82,7 +82,8 @@
 				url: 'saveProductStockLevel.cfm',
 				data: {
 					stockLevel: value,
-					prodID: prodID
+					prodID: prodID,
+					countDate: $('input[name="srchDateFrom"]').val()
 				},
 		
 				success: function(data) {
@@ -229,11 +230,15 @@
 <cfparam name="srchDateTo" default="#DateFormat(Now(),'yyyy-mm-dd')#">
 <cfparam name="srchStatus" default="">
 <cfparam name="srchCloseStock" default="">
-<!---<cfset timespan = DateDiff("d",srchDateFrom,srchDateTo)>
-<cfif timespan lt 180>
-	<cfset dateFrom = DateAdd("d",-180,Now())>
-	<cfset srchDateFrom = DateFormat(CreateDate(Year(dateFrom),Month(dateFrom),1),'yyyy-mm-dd')>
-</cfif>--->
+<cfif IsDate(srchDateFrom) AND IsDate(srchDateTo)>
+	<cfset timespan = DateDiff("d",srchDateFrom,srchDateTo)>
+	<cfif timespan lt 180>
+		<cfset dateFrom = DateAdd("d",-180,Now())>
+		<cfset srchDateFrom = DateFormat(CreateDate(Year(dateFrom),Month(dateFrom),1),'yyyy-mm-dd')>
+		<cfparam name="srchDateFrom" default="#srchDateFrom#">
+	</cfif>
+</cfif>
+
 <cfobject component="code/sales" name="sales">
 <cfset parms={}>
 <cfset parms.datasource=application.site.datasource1>
@@ -266,15 +271,15 @@
 					</td>
 				</tr>
 				<tr>
-					<td><b>Date From</b></td>
+					<td><b>Date From * </b></td>
 					<td>
-						<input type="text" name="srchDateFrom" value="#srchDateFrom#" class="datepicker" />
+						<input type="text" id="srchDateFrom" name="srchDateFrom" value="#srchDateFrom#" class="datepicker" />
 					</td>
 				</tr>
 				<tr>
 					<td><b>Date To</b></td>
 					<td>
-						<input type="text" name="srchDateTo" value="#srchDateTo#" class="datepicker" />
+						<input type="text" id="srchDateTo" name="srchDateTo" value="#srchDateTo#" class="datepicker" />
 					</td>
 				</tr>
 				<tr>
@@ -295,6 +300,9 @@
 				</tr>
 				<tr>
 					<td colspan="2"><input type="submit" name="btnGo" value="Go"></td>
+				</tr>
+				<tr>
+					<td colspan="2">* This date will be used to as the opening stock date.<br />If no date is specified, the current date will be used.</td>
 				</tr>
 			</table>
 		</div>			
@@ -500,7 +508,7 @@
 			<tr id="grand-total-row">
 				<td colspan="2" align="right">#recCount# records.</td>
 				<td colspan="19" align="right">Grand Total</td>
-				<td class="grand-stock"></td>
+				<td align="right" class="grand-stock"></td>		<!--- filled by javascript --->
 				<td align="right" class="grand-retail"><strong>#DecimalFormat(retailGrandTotal)#</strong></td>
 				<td align="right" class="grand-trade"><strong>#DecimalFormat(tradeGrandTotal)#</strong></td>
 				<cfset profit = retailGrandTotal - tradeGrandTotal>

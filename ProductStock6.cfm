@@ -33,6 +33,7 @@
 		.field, .itemcount, .price, .datepicker, .datepickerTo, .numbersOnly {font-size:18px}
 		#AddProductForm {display:none;}
 		#AddStockForm {display:none;}
+		#AddSaleForm {display:none;}
 		#AmendProductForm {display:none;}
 		#groupList {overflow:auto; float:left; height:400px; width:350px; margin-right:10px}
 		#catList {overflow:auto; float:left; height:400px; width:300px; margin-right:10px}
@@ -42,6 +43,11 @@
 		#newProduct {float:right}
 		.lookup {float:left}
 		#textBox {line-height:1em; z-index:99999999}
+		#SaleForm .err {
+			color: red;
+			font-size: 12px;
+			margin-top: 4px;
+		}
 	</style>
 	
 	<!---<script src="common/scripts/common.js" type="text/javascript"></script>--->
@@ -226,10 +232,10 @@
 					</ul>
 					<div id="productdiv"><div class="title">Scan product...</div></div>
 					<div id="stockdiv"></div>
-					<div id="groupsdiv"></div>
 					<div id="salesdiv"></div>
 					<div id="itemsdiv"></div>
 					<div id="analysisdiv"></div>
+					<div id="groupsdiv"></div>
 					<div style="clear:both"></div>
 					<div id="result"></div>
 				</div>

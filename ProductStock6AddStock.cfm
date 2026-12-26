@@ -4,7 +4,6 @@
 <cfset parm.datasource=application.site.datasource1>
 <cfset parm.form=form>
 <cfset result=pstock.AddStockItem(parm)>
-
 <cfoutput>
 	#result.prodID#
 </cfoutput>

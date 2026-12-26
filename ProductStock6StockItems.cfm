@@ -5,12 +5,11 @@
 	<cfset parm = {}>
 	<cfset parm.datasource = application.site.datasource1>
 	<cfset parm.form = form>
-	<!---<cfset parm.form.bcode = bcode>
-	<cfset parm.productID = productID>
+	<cfset parm.form.barcode = bcode>
+	<!---<cfset parm.productID = productID>
 	<cfset parm.allStock = StructKeyExists(form,"allStock")>--->
-
 	<cfset records = pstock.StockItemList2(parm)>
-	<cfset suppliers=pstock.LoadSuppliers(parm)>
+	<cfset suppliers = pstock.LoadSuppliers(parm)>
 	<!---<cfdump var="#records#" label="records" expand="false">--->
 	
 	<script type="text/javascript">
@@ -159,9 +158,9 @@
 						<cfif siStatus eq 'closed'><cfset totalItems += siQtyItems></cfif>
 						<tr>
 							<td align="center">#currentrow#</td>
-							<td><a href="?id=#siID#&barcode=#parm.form.bcode#" class="deleteItem" data-id="#siID#" data-barcode="#parm.form.bcode#">
+							<td><a href="?id=#siID#&barcode=#parm.form.barcode#" class="deleteItem" data-id="#siID#" data-barcode="#parm.form.barcode#">
 								<img src="images/icons/bin_black.png" width="18" height="18" /></a></td>
-							<td><a href="?id=#siID#&barcode=#parm.form.bcode#" class="editstock" data-id="#siID#" data-barcode="#parm.form.bcode#">
+							<td><a href="?id=#siID#&barcode=#parm.form.barcode#" class="editstock" data-id="#siID#" data-barcode="#parm.form.barcode#">
 								<img src="images/icons/edit_black.png" width="18" height="18"></a></td>
 							<td align="center">#siID#</td>
 							<td>#accName#</td>
@@ -194,7 +193,7 @@
 				<form name="StockForm" id="StockForm" method="post" enctype="multipart/form-data">
 					<input type="hidden" name="productID" id="productID" value="#records.QProdInfo.prodID#" />
 					<input type="hidden" name="prodVATRate" id="prodVATRate" value="#records.QProdInfo.prodVATRate#" />
-					<!---<input type="hidden" name="barcode" id="barcode" value="#parm.form.bcode#" />--->
+					<input type="hidden" name="barcode" id="barcode" value="#parm.form.barcode#" />
 					<table border="1" class="tableList3">
 						<tr>
 							<td>Supplier</td>

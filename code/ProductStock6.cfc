@@ -569,11 +569,53 @@
 		<cfreturn loc.resultStr>
 	</cffunction>
 
+	<cffunction name="AddSaleAdjustment" access="public" returntype="struct">
+		<cfargument name="args" type="struct" required="yes">
+		<cfset var loc = {}>
+		<cfset loc.result = {}>
+		<cfset loc.args = args>
+		<cfset loc.keyID = 0>
+		
+		<cftry>
+			<cfquery name="loc.QInsertHeader" datasource="#args.datasource#" result="loc.QInsertHeaderResult">
+				INSERT INTO tblepos_header (
+					ehTimestamp,ehEmployee
+				) VALUES (
+					'#DateFormat(args.form.ehTimestamp,"yyyy-mm-dd 00:00:00")#',1
+				)
+			</cfquery>
+			<cfif loc.QInsertHeaderResult.recordcount eq 1>
+				<cfset loc.keyID = loc.QInsertHeaderResult.generatedkey>
+				<cfset loc.vatrate = val(args.form.prodVATRate) / 100>
+				<cfset loc.qty = val(args.form.eiQty)>
+				<cfset loc.grossTotal = loc.qty * val(args.form.ourPrice)>
+				<cfset loc.netTotal =  loc.grossTotal / (1 + loc.vatRate)>
+				<cfset loc.vatTotal = loc.grossTotal - loc.netTotal>
+				<cfquery name="loc.QInsertItems" datasource="#args.datasource#">
+					INSERT INTO tblepos_items (
+						eiTimestamp,eiParent,eiType,eiProdID,eiQty,eiNet,eiVAT
+					) VALUES 
+						('#DateFormat(args.form.ehTimestamp,"yyyy-mm-dd 00:00:00")#',
+							#loc.keyID#,'SHOP',#args.form.productID#,#loc.qty#,#-loc.netTotal#,#-loc.vatTotal#),
+						('#DateFormat(args.form.ehTimestamp,"yyyy-mm-dd 00:00:00")#',#loc.keyID#,'ADJUST',20,#loc.qty#,#loc.grossTotal#,0)
+				</cfquery>
+			</cfif>
+			<cfset loc.result.eposHeaderID = loc.keyID>
+			
+		<cfcatch type="any">
+			<cfdump var="#cfcatch#" label="AddSaleAdjustment" expand="yes" format="html" 
+				output="#application.site.dir_logs#err-#DateFormat(Now(),'yyyymmdd')#-#TimeFormat(Now(),'HHMMSS')#.htm">
+		</cfcatch>
+		</cftry>
+		<cfreturn loc.result>
+	</cffunction>
+ 
 	<cffunction name="AddStockItem" access="public" returntype="struct">
 		<cfargument name="args" type="struct" required="yes">
 		<cfset var loc = {}>
 		<cfset loc.result = {}>
 		<cfset loc.args = args>
+		<cfset loc.result.prodID = 0>
 
 		<cftry>
 			<!--- locate manual order for specified date --->
@@ -836,7 +878,7 @@
 				<cfset loc.srchDateTo = LSDateFormat(Now(),"yyyy-mm-dd")>
 			<cfelseif IsDate(args.form.srchDateTo)>
 				<cfset loc.srchDateTo = DateAdd("d",1,args.form.srchDateTo)>
-				<cfset loc.srchDateTo = FormatDate(args.form.srchDateTo,'yyyy-mm-dd')>
+				<cfset loc.srchDateTo = FormatDate(loc.srchDateTo,'yyyy-mm-dd')>
 			<cfelse>
 				<cfset loc.srchDateTo = "">
 			</cfif>
@@ -859,7 +901,7 @@
 				</cfquery>
 				<cfif loc.result.QProdInfo.recordcount gt 0>
 					<cfset loc.result.priceMarked = GetToken(" |PM",loc.result.QProdInfo.prodPriceMarked+1,"|")>
-					<cfquery name="loc.result.QSalesItems" datasource="#args.datasource#">
+					<cfquery name="loc.result.QSalesItems" datasource="#args.datasource#" result="loc.QSalesItemsResult">
 						SELECT *
 						FROM tblepos_items
 						INNER JOIN tblEpos_Header ON ehID = eiParent
@@ -970,7 +1012,7 @@
 				<cfset loc.srchDateTo = LSDateFormat(Now(),"yyyy-mm-dd")>
 			<cfelseif IsDate(args.form.srchDateTo)>
 				<cfset loc.srchDateTo = DateAdd("d",1,args.form.srchDateTo)>
-				<cfset loc.srchDateTo = FormatDate(args.form.srchDateTo,'yyyy-mm-dd')>
+				<cfset loc.srchDateTo = FormatDate(loc.srchDateTo,'yyyy-mm-dd')>
 			<cfelse>
 				<cfset loc.srchDateTo = "">
 			</cfif>
@@ -1086,7 +1128,7 @@
 			<cfset loc.srchDateTo = LSDateFormat(Now(),"yyyy-mm-dd")>
 		<cfelseif IsDate(args.form.srchDateTo)>
 			<cfset loc.srchDateTo = DateAdd("d",1,args.form.srchDateTo)>
-			<cfset loc.srchDateTo = FormatDate(args.form.srchDateTo,'yyyy-mm-dd')>
+			<cfset loc.srchDateTo = FormatDate(loc.srchDateTo,'yyyy-mm-dd')>
 		<cfelse>
 			<cfset loc.srchDateTo = LSDateFormat(Now(),"yyyy-mm-dd")>
 		</cfif>
@@ -1293,7 +1335,7 @@
 				<cfset loc.srchDateTo = LSDateFormat(Now(),"yyyy-mm-dd")>
 			<cfelseif IsDate(args.form.srchDateTo)>
 				<cfset loc.srchDateTo = DateAdd("d",1,args.form.srchDateTo)>
-				<cfset loc.srchDateTo = FormatDate(args.form.srchDateTo,'yyyy-mm-dd')>
+				<cfset loc.srchDateTo = FormatDate(loc.srchDateTo,'yyyy-mm-dd')>
 			<cfelse>
 				<cfset loc.srchDateTo = "">
 			</cfif>
@@ -1344,7 +1386,7 @@
 
 	<cffunction name="StockItemList" access="public" returntype="struct" hint="stock items for a given product record">
 		<cfargument name="args" type="struct" required="yes">
-<cfdump var="#args#" label="StockItemList" expand="false">
+
 		<cfset var loc={}>
 		<cfset loc.result={}>
 		<cfset loc.result.action = "">

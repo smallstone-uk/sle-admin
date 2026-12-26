@@ -313,6 +313,22 @@ function AddStock(form,result) {
 	});
 }
 
+function AddSale(form,result) {
+	$.ajax({
+		type: 'POST',
+		url: 'ProductStock6AddSale.cfm',
+		data: $(form).serialize(),
+		beforeSend:function(){
+			$(result).html("<img src='images/loading_2.gif' class='loadingGif' style='float:none;'>&nbsp;Adding Sale...");
+		},
+		success:function(data){
+			$(result).html(data);
+			$('#salesTab').trigger('click');
+		//	LoadSales("",data,"",result);
+		}
+	});
+}
+
 function SaveStock(form,result) {
 	$.ajax({
 		type: 'POST',
@@ -356,6 +372,7 @@ function GetCats(groupID,catID,dest) {
 		}
 	});
 }
+
 
 function checkFields () {
 	var sendIt = true;

@@ -7,7 +7,7 @@
 	<cfset parm.datasource = application.site.datasource1>
 	<cfset parm.form = form>
 	<cfset productData = pstock.AnalysisSalesItems(parm)>
-
+<cfdump var="#productData#" label="" expand="false">
 	<script type="text/javascript">
 		$(document).ready(function() {
 			function checkForm () {
@@ -186,6 +186,7 @@
 				<cfloop query="productData.QProdInfo">
 					<input type="hidden" name="productID" id="productID" value="#prodID#" />
 					<input type="hidden" name="OurPrice" id="OurPrice" value="#siOurPrice#" />
+					<input type="hidden" name="siUnitTrade" id="siUnitTrade" value="#siUnitTrade#" />
 					<input type="hidden" name="prodVATRate" id="prodVATRate" value="#prodVATRate#" />
 					<table border="1" class="tableList3">
 						<tr>

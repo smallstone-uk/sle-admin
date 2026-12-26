@@ -588,16 +588,17 @@
 				<cfset loc.keyID = loc.QInsertHeaderResult.generatedkey>
 				<cfset loc.vatrate = val(args.form.prodVATRate) / 100>
 				<cfset loc.qty = val(args.form.eiQty)>
+				<cfset loc.tradeTotal = loc.qty * val(args.form.siUnitTrade)>
 				<cfset loc.grossTotal = loc.qty * val(args.form.ourPrice)>
 				<cfset loc.netTotal =  loc.grossTotal / (1 + loc.vatRate)>
 				<cfset loc.vatTotal = loc.grossTotal - loc.netTotal>
 				<cfquery name="loc.QInsertItems" datasource="#args.datasource#">
 					INSERT INTO tblepos_items (
-						eiTimestamp,eiParent,eiType,eiProdID,eiQty,eiNet,eiVAT
+						eiTimestamp,eiParent,eiType,eiProdID,eiQty,eiNet,eiVAT,eiTrade
 					) VALUES 
 						('#DateFormat(args.form.ehTimestamp,"yyyy-mm-dd 00:00:00")#',
-							#loc.keyID#,'SHOP',#args.form.productID#,#loc.qty#,#-loc.netTotal#,#-loc.vatTotal#),
-						('#DateFormat(args.form.ehTimestamp,"yyyy-mm-dd 00:00:00")#',#loc.keyID#,'ADJUST',20,#loc.qty#,#loc.grossTotal#,0)
+							#loc.keyID#,'SHOP',#args.form.productID#,#loc.qty#,#-loc.netTotal#,#-loc.vatTotal#,#loc.tradeTotal#),
+						('#DateFormat(args.form.ehTimestamp,"yyyy-mm-dd 00:00:00")#',#loc.keyID#,'ADJUST',20,#loc.qty#,#loc.grossTotal#,0,#loc.tradeTotal#)
 				</cfquery>
 			</cfif>
 			<cfset loc.result.eposHeaderID = loc.keyID>

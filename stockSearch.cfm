@@ -303,6 +303,7 @@
 <cfparam name="srchStatus" default="">
 <cfparam name="srchProdStatus" default="">
 <cfparam name="srchReorder" default="">
+<cfparam name="srchOrderRef" default="">
 <cfset statusTitles = "open,closed,outofstock,promo,returned,inactive">
 <cfset prodStatusTitles = "active,inactive,donotbuy">
 <cfset reOrderTitles = "None,Monday,Thursday,Every">
@@ -401,6 +402,12 @@
 												<option value="#i#"<cfif ListFind(srchReorder,i)> selected="selected"</cfif>>#i#</option>
 											</cfloop>
 										</select>									
+									</td>
+								</tr>
+								<tr>
+									<td><b>Order Reference</b></td>
+									<td>
+										<input type="text" name="srchOrderRef" value="#srchOrderRef#" />
 									</td>
 								</tr>
 								<tr>
